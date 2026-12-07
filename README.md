@@ -89,6 +89,36 @@ The goal is that an exercise is composed of
 2. A test file in `src/test/java`
 3. An optional instance generator named `ExerciseGenerator.java`
 
+# Generating the INGInious tasks
+
+The `Makefile` wraps `process.py`, which strips the solutions, builds the student archives and generates the INGInious tasks.
+Requirements: Python 3 with PyYAML (for `make check`), Java 21 and Maven.
+
+```
+make                                    # show the help
+make test                               # run all the JUnit tests
+make inginious                          # regenerate everything from scratch
+make check                              # check that the generated course.yaml and task.yaml files are valid YAML
+make all                                # test, generate, then check
+make clean                              # remove the generated directories
+```
+
+`T` restricts `test` and `inginious` to some packages and/or exercises (`package` or `package.Exercise`):
+
+```
+make test T=graphs.Maze
+make inginious T="graphs.Maze strings"
+```
+
+A partial generation only rebuilds the selected tasks and leaves the others untouched; `inginious/course.yaml` is always regenerated with every exercise.
+
+The output is written to:
+- `stripped_project/`: the Maven project without the solutions
+- `zips/<package>/<Exercise>.zip`: the archive students download for each exercise
+- `inginious/`: `course.yaml` and one `<package>_<Exercise>/` task directory per exercise, ready to upload to INGInious
+
+The course settings (name, admins, ...) are in `templates/course.yaml.tpl` and the task settings (environment, limits, ...) in `templates/task.yaml.tpl`.
+
 # Contributing
 
 1. If you spot a mistake in the tests, or the solutions of the exercises, do not hesitate to open a PR with the fix, or report it in an issue

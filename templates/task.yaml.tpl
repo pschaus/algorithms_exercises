@@ -1,6 +1,4 @@
-accessible: true
 author: ''
-categories: []
 context: |-
     `Click here`_ to download the IntelliJ project for this exercise. Alternatively, you can find all exercises on `this git repository`_.
 
@@ -20,12 +18,8 @@ context: |-
          * Instruction provided at the top of the source file on IntelliJ.
          * Debug using small and easy unit tests provided in junit tests, it can also help to clarify the instructions.
 
-
-
-environment: java8
-evaluate: last
+environment: java-21
 file: ''
-groups: false
 input_random: '0'
 limits:
     memory: '600'
@@ -41,8 +35,3 @@ problems:
     type: code
     default: ''
 run_cmd: ''
-stored_submissions: 0
-submission_limit:
-    amount: -1
-    period: -1
-weight: 1.0
