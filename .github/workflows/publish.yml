@@ -7,16 +7,21 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: pschaus/minicp:version1.1
     steps:
-      - uses: actions/checkout@v2
-      - name: Step1 - Set up Python 3.8
-        uses: actions/setup-python@v2
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
         with:
-          python-version: 3.8
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+      - name: Step1 - Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Step2 - Install python dependencies
         run: |
-          # python -m pip install --upgrade pip
+          pip install setuptools amanda
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
       - name: Step3 - Test
         run: |
