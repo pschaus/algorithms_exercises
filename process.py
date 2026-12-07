@@ -6,6 +6,8 @@ import string
 import shutil
 import re
 import zipfile
+import argparse
+import sys
 
 script_dir = os.path.abspath(os.path.dirname(__file__))
 
@@ -28,7 +30,6 @@ def get_dir_from_exercices(exs):
 
 def get_packages():
     res = [f for f in os.listdir(source_dir) if os.path.isdir(os.path.join(source_dir, f))]
-    print(res)
     return [p for p in res if not p == 'junk']
 def get_exercises(package):
     """Get the list of exercises from the source directory"""
@@ -86,11 +87,11 @@ def create_exercise_task(package, exercise):
     # Copy the test file to the src directory
     create_test_file(package, exercise, exercise_dir)
 
-    # Run file
-    run_file = 'run.py'
-
-    with open(os.path.join(exercise_dir, run_file), 'w') as f:
-        f.write(open(os.path.join(templates_dir, run_file)).read().format(package, exercise))
+    # Run files
+    for run_file in ['run.py']:
+        with open(os.path.join(exercise_dir, run_file), 'w') as f:
+            with open(os.path.join(templates_dir, run_file), 'r') as g:
+                f.write(g.read().format(package, exercise))
 
 
     # write the template file
@@ -120,12 +121,14 @@ def create_exercise_task(package, exercise):
 
 
 
-def generate_inginious_tasks():
-    """Generate the INGInious tasks
+def generate_inginious_tasks(selection, full):
+    """Generate the INGInious tasks of the selection.
+    course.yaml always lists every exercise, so it stays valid after a partial run.
     """
-    _safe_mkdir(inginious_dir, delete=True)
-    for package in packages:
-        for exercise in exercises[package]:
+    _safe_mkdir(inginious_dir, delete=full)
+    for package, exs in selection.items():
+        for exercise in exs:
+            _safe_mkdir(os.path.join(inginious_dir, f'{package}_{exercise}'), delete=True)
             create_exercise_task(package, exercise)
     generate_course_yaml()
 
@@ -138,50 +141,56 @@ def generate_course_yaml():
         for j, exercise in enumerate(exercises[package]):
             toc += f"    {package}_{exercise}: {j}\n"
     dispenser_data = ""
+    config = ""
     for i, package in enumerate(packages):
-        config= ""
+        dispenser_data += "    -   config:\n"
+        dispenser_data += "            closed: false\n"
+        dispenser_data += "            hidden_if_empty: false\n"
+        dispenser_data += "        tasks_list:\n"
         for j, exercise in enumerate(exercises[package]):
-            config += f"    {package}_{exercise}\n"
-            config += f"        accessibility: true\n"
-            config += f"        evaluation_mode: last\n"
-            config += f"        submission_limit:\n"
-            config += f"            amount: -1\n"
-            config += f"        period: -1\n"
-            config += f"        weight: 1.0\n"
-        dispenser_data += f"config:\n{config}\n"
+            config += f"        {package}_{exercise}:\n"
+            config +=  "            accessibility: true\n"
+            config +=  "            evaluation_mode: last\n"
+            config +=  "            submission_limit:\n"
+            config +=  "                amount: -1\n"
+            config +=  "                period: -1\n"
+            config +=  "            weight: 1\n"
+            dispenser_data += f"        - {package}_{exercise}\n"
+        dispenser_data += f"        title: {package}\n"
+    dispenser_data = f"    config:\n{config}    imported: false\n    toc:\n{dispenser_data}"
 
     with open(os.path.join(inginious_dir, 'course.yaml'), 'w') as f:
         f.write(tpl.format(toc=toc, dispenser_data=dispenser_data))
 
-def create_stripped_project():
+def create_stripped_project(selection, full):
     # This function copy the whole java project in the `stripped_project` directory
     # which is created if necessary. The copied file are stripped so this is a clean
     # java project which can be given to the students
     directory = os.path.join(script_dir, 'stripped_project')
-    _safe_mkdir(directory, delete=True)
+    _safe_mkdir(directory, delete=full)
     stripped_src = os.path.join(directory, 'src', 'main', 'java')
     stripped_test = os.path.join(directory, 'src', 'test', 'java')
     _safe_mkdir(stripped_src)
     _safe_mkdir(stripped_test)
-    for package in packages:
+    for package, exs in selection.items():
         _safe_mkdir(os.path.join(stripped_src, package))
         _safe_mkdir(os.path.join(stripped_test, package))
-        for exercise in exercises[package]:
+        for exercise in exs:
             in_src = os.path.join(source_dir, package, exercise + '.java')
             in_test = os.path.join(test_dir, package, exercise + 'Test.java')
             strip_file(in_src, outfile=os.path.join(stripped_src, package, exercise + '.java'))
             strip_file(in_test, outfile=os.path.join(stripped_test, package, exercise + 'Test.java'))
     shutil.copytree(os.path.join(script_dir, 'templates', 'libs'),
-                    os.path.join(directory, 'libs'))
+                    os.path.join(directory, 'libs'), dirs_exist_ok=True)
     shutil.copyfile(os.path.join(script_dir, 'pom.xml'),
                     os.path.join(directory, 'pom.xml'))
 
-def make_archives():
+def make_archives(selection, full):
     # This functions creates the archives containing the maven projects for the exercises
     # The following archives are created:
     #   - zips/package/ex1.zip, ex2.zip ... (one exercise per archive, for each package)
     directory = os.path.join(script_dir, 'zips')
-    _safe_mkdir(directory, delete=True)
+    _safe_mkdir(directory, delete=full)
 
     base_dir = os.path.join(script_dir, "stripped_project")
     base_src = os.path.join(base_dir, 'src', 'main', 'java')
@@ -190,9 +199,9 @@ def make_archives():
     def get_archive_path(p):
         return os.path.relpath(p, script_dir)
 
-    for package in packages:
-        _safe_mkdir(os.path.join(directory, package), delete=True)
-        for exercise in exercises[package]:
+    for package, exs in selection.items():
+        _safe_mkdir(os.path.join(directory, package))
+        for exercise in exs:
             zip_file = zipfile.ZipFile(os.path.join(directory, package, exercise + '.zip'), "w")
             zip_file.write(get_archive_path(os.path.join(base_dir, 'pom.xml')), arcname=os.path.join(exercise, 'pom.xml'))
             zip_file.write(get_archive_path(os.path.join(base_src, package, f'{exercise}.java')), arcname=os.path.join(exercise, 'src', 'main', 'java', f'{package}', f'{exercise}.java'))
@@ -205,7 +214,32 @@ def make_archives():
                     zip_file.write(name, arcname = os.path.join(exercise, name))
             zip_file.close()
 
+def parse_selection(targets):
+    """Turn targets like `graphs` or `graphs.Maze` into {package: [exercises]}."""
+    selection = {}
+    for target in targets:
+        package, _, exercise = target.partition('.')
+        if package not in exercises:
+            sys.exit(f"Unknown package '{package}'. Available: {', '.join(packages)}")
+        if exercise and exercise not in exercises[package]:
+            sys.exit(f"Unknown exercise '{exercise}' in package '{package}'.")
+        chosen = selection.setdefault(package, [])
+        for e in ([exercise] if exercise else exercises[package]):
+            if e not in chosen:
+                chosen.append(e)
+    return selection
+
+
 if __name__ == '__main__':
-    create_stripped_project()
-    make_archives()
-    generate_inginious_tasks()
+    parser = argparse.ArgumentParser(description='Generate stripped project, zips and INGInious tasks.')
+    parser.add_argument('targets', nargs='*',
+                        help='packages (graphs) or exercises (graphs.Maze); everything if omitted')
+    args = parser.parse_args()
+
+    full = not args.targets
+    selection = {p: exercises[p] for p in packages} if full else parse_selection(args.targets)
+
+    create_stripped_project(selection, full)
+    make_archives(selection, full)
+    generate_inginious_tasks(selection, full)
+    print('Generated:', ', '.join(f'{p}_{e}' for p, exs in selection.items() for e in exs))

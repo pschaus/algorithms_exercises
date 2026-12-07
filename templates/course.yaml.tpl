@@ -4,7 +4,9 @@ description: ''
 admins:
 - pschaus
 - Harold
-- aldubray
+- aburlats
+- amorenville
+- Kameugne
 tutors: []
 groups_student_choice: false
 allow_unregister: true
@@ -20,9 +22,10 @@ lti_send_back_grade: false
 registration_ac_accept: true
 toc:
 {toc}
-task_dispenser : toc
+task_dispenser: toc
 dispenser_data:
 {dispenser_data}
 lti_config: {{}}
 tags: {{}}
+lti_secrets: {{}}
 
