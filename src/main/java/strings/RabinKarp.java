@@ -4,7 +4,7 @@ import java.util.Hashtable;
 
 /**
  * Author Pierre Schaus
- *
+ * <p>
  * We are interested in the Rabin-Karp algorithm.
  * We would like to modify it a bit to determine
  * if a word among a list (!!! all words are of the same length !!!)
@@ -14,12 +14,12 @@ import java.util.Hashtable;
  * More precisely, you are asked to modify this class
  * so that it has a constructor of the form:
  * public RabinKarp(String[] pat)
- *
+ * <p>
  * Moreover the search function must return
  * the index of the beginning of the first
  * word (among the pat array) found in the text or
  * the size of the text if no word appears in the text.
- *
+ * <p>
  * Example: If txt = "Here find interesting
  * exercise for Rabin Karp" and pat={"have", "find", "Karp"}
  * the search function must return 5 because
@@ -82,10 +82,17 @@ public class RabinKarp {
     }
 
 
+    /**
+     * Searches the text for the first occurrence of any pattern supplied to the constructor.
+     *
+     * @param txt the text to search
+     * @return the starting index of the first matching pattern, or {@code txt.length()}
+     * if no pattern is found
+     */
     public int search(String txt) { // Search for hash match in text.
         int N = txt.length();
         long txtHash = hash(txt, M);
-
+        // TODO
         // STUDENT if (patHash == txtHash) return 0; // Match at beginning.
         // BEGIN STRIP
         if (hTable.containsKey(txtHash) && (check(0, hTable.get(txtHash), txt))) return 0; // Match at beginning.
